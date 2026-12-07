@@ -1,9 +1,10 @@
 # Changelog
 
-## 6.1.0
+## 7.0.0
 
 ### Features
 
+- Allow device MQTT acknowledgment publishes and configure the controller command timeout.
 - Added configurable `apiServer.replicas` and `admission.replicas` values, both defaulting to 1.
 - Use rolling updates with zero unavailable pods and one surge pod for api-server and admission when their replica count exceeds 1; otherwise retain Recreate.
 - Renamed the online service workloads and chart values to `alarm-api`, `alarm-receiver`, and

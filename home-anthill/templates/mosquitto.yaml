@@ -46,6 +46,7 @@ data:
     topic write online/+/features/+
     topic write alarms/+/features/+/+
     topic read devices/+/values
+    topic write devices/+/acks/+
 
     user {{ .Values.mosquitto.auth.users.producer.username }}
     topic read sensors/+/+
@@ -56,6 +57,7 @@ data:
 
     user {{ .Values.mosquitto.auth.users.apiDevices.username }}
     topic write devices/+/values
+    topic read devices/+/acks/+
 {{- end }}
 ---
 {{- if .Values.mosquitto.auth.enable }}

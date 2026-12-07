@@ -16,6 +16,7 @@ stringData:
     MQTT_CERT_FILE=
     MQTT_KEY_FILE=
     MQTT_CLIENT_ID=apiDevices
+    CONTROLLER_COMMAND_TIMEOUT_SECONDS={{ .Values.apiDevices.commandTimeoutSeconds }}
     {{- if .Values.mosquitto.auth.enable }}
     MQTT_AUTH=true
     MQTT_USER={{ .Values.mosquitto.auth.users.apiDevices.username }}

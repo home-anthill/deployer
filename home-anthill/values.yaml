@@ -203,6 +203,7 @@ admission:
 apiDevices:
   image: "ks89/api-devices:develop"
   serviceName: api-devices-svc
+  commandTimeoutSeconds: 10
   grpc: 
     libraryLogEnable: false
   resources:
