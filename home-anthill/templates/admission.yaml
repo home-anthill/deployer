@@ -85,6 +85,10 @@ spec:
         env:
         - name: ENV
           value: "prod"
+        {{- with .Values.admission.networkReporting.trustedAdmissionProxies }}
+        - name: HTTP_TRUSTED_PROXIES
+          value: {{ join " " . | quote }}
+        {{- end }}
         {{- if .Values.admission.grpc.libraryLogEnable }}
         - name: GRPC_GO_LOG_SEVERITY_LEVEL
           value: "info"
@@ -163,6 +167,13 @@ data:
         }
 
         location /admission {
+          {{- with .Values.admission.networkReporting.trustedGatewayProxies }}
+          real_ip_header X-Forwarded-For;
+          real_ip_recursive off;
+          {{- range . }}
+          set_real_ip_from {{ . }};
+          {{- end }}
+          {{- end }}
           proxy_pass http://{{ .Values.admission.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:80;
           proxy_set_header X-Forwarded-For $remote_addr;
           proxy_set_header Host            $http_host;
@@ -184,6 +195,8 @@ spec:
       app: admission-nginx
   template:
     metadata:
+      annotations:
+        checksum/trusted-gateway-proxies: {{ .Values.admission.networkReporting.trustedGatewayProxies | toJson | sha256sum | quote }}
       labels:
         app: admission-nginx
     spec:

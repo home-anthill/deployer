@@ -4,6 +4,8 @@
 
 ### Features
 
+- Configure the trusted gateway and Admission proxies used to forward the client IP for device network reports.
+
 - Allow device MQTT acknowledgment publishes and configure the controller command timeout.
 - Added configurable `apiServer.replicas` and `admission.replicas` values, both defaulting to 1.
 - Use rolling updates with zero unavailable pods and one surge pod for api-server and admission when their replica count exceeds 1; otherwise retain Recreate.

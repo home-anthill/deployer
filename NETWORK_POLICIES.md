@@ -413,3 +413,26 @@ Several policies allow egress to external services using bare `ports` rules (no 
 | alarm-notifier | 443 | Google FCM |
 
 These rules are intentionally broad because the IP ranges for cloud services (MongoDB Atlas, GitHub, Google) are dynamic and change over time. Pinning them to specific CIDRs would require ongoing maintenance and risk breaking connectivity.
+
+
+## Device network reporting
+
+For public IP reporting, set both lists under `admission.networkReporting` in
+the deployment values. Set `trustedGatewayProxies` to the source IPs or CIDRs
+used by the webapp Gateway when connecting to `admission-nginx`. Set
+`trustedAdmissionProxies` to the source IPs or CIDRs of the `admission-nginx`
+pods as seen by Admission. Keep the existing network policies that restrict
+access to these proxy hops.
+
+The webapp Gateway must see the original client address and place it last in
+`X-Forwarded-For`. For requests from a configured gateway peer, the Admission
+proxy selects that last address, then replaces the header with just that
+address before sending it to Admission. Admission accepts the rewritten header
+from its configured proxy peers.
+
+Verify the source address at the webapp Gateway before testing with a device
+on an external network. If the load balancer source-NATs the connection, the
+Gateway cannot recover the public IP. Use a source-preserving load balancer
+configuration supported by the cluster. Cilium L2 announcements can drop
+traffic with `externalTrafficPolicy: Local` if an announcing node has no local
+gateway endpoint.

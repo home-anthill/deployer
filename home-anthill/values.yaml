@@ -182,6 +182,12 @@ admission:
   image: "ks89/admission:develop"
   serviceName: admission-svc
   nginxServiceName: admission-nginx-svc
+  # Set both lists to the source IPs or CIDRs of the corresponding proxy pods.
+  networkReporting:
+    trustedGatewayProxies:
+      - 10.244.0.0/24
+    trustedAdmissionProxies:
+      - 10.244.0.0/24
   grpc: 
     libraryLogEnable: false
   resources:
