@@ -83,6 +83,8 @@ mosquitto:
     enable: true
     users:
       # Shared by all firmware devices. Backend services use separate role credentials below.
+      # if you change those usernames you must also update the Mosquitto container repository, in particular
+      # the `client_id_guard.c` script
       device:
         username: "device_pubsub"
         password: "DevicePassword1!" # default value, please replace this with your custom values file
