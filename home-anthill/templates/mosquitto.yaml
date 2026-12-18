@@ -32,7 +32,7 @@ data:
     # Reserve backend client IDs for their service accounts on both listeners.
     # This prevents a client using shared device credentials from disconnecting
     # a backend service by claiming its client ID.
-    global_plugin /usr/local/lib/client_id_guard.so
+    global_plugin /usr/lib/mosquitto/client_id_guard.so
     plugin_opt_producer {{ .Values.mosquitto.auth.users.producer.username }}
     plugin_opt_alarm-receiver {{ .Values.mosquitto.auth.users.alarmReceiver.username }}
     plugin_opt_apiDevices {{ .Values.mosquitto.auth.users.apiDevices.username }}
