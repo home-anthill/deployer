@@ -1,3 +1,4 @@
+{{- $workloadCommands := "+@all -@admin -flushall -flushdb -swapdb -migrate" -}}
 ---
 apiVersion: v1
 kind: Secret
@@ -19,8 +20,13 @@ stringData:
     protected-mode yes
     appendonly no
     bind 0.0.0.0
-    user {{ .Values.redis.username }} on >{{ .Values.redis.password }} ~* +@all
+    # Workloads can use ordinary commands. Block administration and database-wide wipes.
     user default off
+    user consumer on #{{ index .Values.redis.users "consumer" | sha256sum }} ~signed-replay:v1:* {{ $workloadCommands }} -scan -keys -randomkey
+    {{- range $name := list "alarm-receiver" "alarm-api" "alarm-notifier" }}
+    user {{ $name }} on #{{ index $.Values.redis.users $name | sha256sum }} ~* {{ $workloadCommands }}
+    {{- end }}
+    user redis-debug on #{{ index .Values.redis.users "redis-debug" | sha256sum }} ~* -@all +@read +@connection -@write -@admin -@dangerous +scan
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -38,6 +44,8 @@ spec:
     metadata:
       labels:
         app: redis
+      annotations:
+        checksum/redis-acl: {{ printf "%s/%s" (toJson .Values.redis.users) $workloadCommands | sha256sum | quote }}
     spec:
       {{- if .Values.serviceAccounts.enabled }}
       serviceAccountName: redis

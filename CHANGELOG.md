@@ -4,6 +4,7 @@
 
 ### Features
 
+- Give Redis workloads separate restricted accounts and add read-only operator access for debugging.
 - Load the MQTT client ID guard with the configured broker service accounts.
 - Configure the trusted gateway and Admission proxies used to forward the client IP for device network reports.
 - Allow device MQTT acknowledgment publishes and configure the controller command timeout.

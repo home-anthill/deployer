@@ -11,8 +11,8 @@ stringData:
     ONLINE_REDIS_URI=redis://{{ .Values.redis.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:6379/0
     NOTIFICATIONS_REDIS_URI=redis://{{ .Values.redis.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:6379/1
     ALARMS_REDIS_URI=redis://{{ .Values.redis.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:6379/3
-    REDIS_USERNAME={{ .Values.redis.username }}
-    REDIS_PASSWORD={{ .Values.redis.password }}
+    REDIS_USERNAME=alarm-notifier
+    REDIS_PASSWORD={{ index .Values.redis.users "alarm-notifier" }}
     CACHE_TIMEOUT_SECONDS=120
     OFFLINE_TIMEOUT_SECONDS=60
     FCM_SERVICE_ACCOUNT_KEY_PATH=./serviceAccountKey.json
@@ -41,6 +41,8 @@ spec:
     metadata:
       labels:
         app: alarm-notifier
+      annotations:
+        checksum/redis-password: {{ index .Values.redis.users "alarm-notifier" | sha256sum | quote }}
     spec:
       {{- if .Values.serviceAccounts.enabled }}
       serviceAccountName: alarm-notifier

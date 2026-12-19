@@ -11,8 +11,8 @@ stringData:
     MONGO_URI={{ .Values.mongodbUrl }}
     MONGO_DB_NAME=sensors
     REDIS_REPLAY_URI=redis://{{ .Values.redis.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:6379/2
-    REDIS_USERNAME={{ .Values.redis.username }}
-    REDIS_PASSWORD={{ .Values.redis.password }}
+    REDIS_USERNAME=consumer
+    REDIS_PASSWORD={{ index .Values.redis.users "consumer" }}
     AMQP_URI=amqp://{{ .Values.rabbitmq.consumer.user }}:{{ .Values.rabbitmq.consumer.password }}@rabbitmq.{{ .Values.namespace }}.svc.cluster.local:5672
     AMQP_HMAC_SECRET={{ .Values.rabbitmq.amqpHmacSecret }}
     AMQP_QUEUE_NAME=ks89
@@ -36,6 +36,8 @@ spec:
     metadata:
       labels:
         app: consumer
+      annotations:
+        checksum/redis-password: {{ index .Values.redis.users "consumer" | sha256sum | quote }}
     spec:
       {{- if .Values.serviceAccounts.enabled }}
       serviceAccountName: consumer

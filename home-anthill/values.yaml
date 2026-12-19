@@ -113,8 +113,13 @@ redis:
   hardenedImage: "dhi.io/redis:8-compat"
   serviceName: "redis-svc"
   dataFolder: "/root/redis-data"
-  username: "redisuser"
-  password: "your-redis-password" # default value, please replace this with your custom values file
+  users: 
+    # create these passowrds with `openssl rand -base64 32` and replace the default values below
+    consumer: "consumer-password" # default value, please replace this with your custom values file
+    alarm-receiver: "alarm-receiver-password" # default value, please replace this with your custom values file
+    alarm-api: "alarm-api-password" # default value, please replace this with your custom values file
+    alarm-notifier: "alarm-notifier-password" # default value, please replace this with your custom values file
+    redis-debug: "redis-debug-password" # default value, please replace this with your custom values file
   resources:
     requests:
       cpu: "5m"

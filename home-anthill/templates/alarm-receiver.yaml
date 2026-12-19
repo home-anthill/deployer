@@ -12,8 +12,8 @@ stringData:
     ONLINE_REDIS_URI=redis://{{ .Values.redis.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:6379/0
     REPLAY_REDIS_URI=redis://{{ .Values.redis.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:6379/2
     ALARMS_REDIS_URI=redis://{{ .Values.redis.serviceName }}.{{ .Values.namespace }}.svc.cluster.local:6379/3
-    REDIS_USERNAME={{ .Values.redis.username }}
-    REDIS_PASSWORD={{ .Values.redis.password }}
+    REDIS_USERNAME=alarm-receiver
+    REDIS_PASSWORD={{ index .Values.redis.users "alarm-receiver" }}
     API_TOKEN_HASH_SECRET={{ .Values.apiToken.hashSecret }}
     API_TOKEN_ENCRYPTION_KEY={{ .Values.apiToken.encryptionKey }}
     MQTT_URL={{ .Values.mosquitto.serviceName }}.{{ .Values.namespace }}.svc.cluster.local
@@ -56,6 +56,8 @@ spec:
     metadata:
       labels:
         app: alarm-receiver
+      annotations:
+        checksum/redis-password: {{ index .Values.redis.users "alarm-receiver" | sha256sum | quote }}
     spec:
       {{- if .Values.serviceAccounts.enabled }}
       serviceAccountName: alarm-receiver

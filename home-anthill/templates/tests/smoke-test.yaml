@@ -10,8 +10,8 @@ metadata:
     "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded,hook-failed
 type: Opaque
 stringData:
-  redis-username: {{ .Values.redis.username | quote }}
-  redis-password: {{ .Values.redis.password | quote }}
+  redis-username: "consumer"
+  redis-password: {{ index .Values.redis.users "consumer" | quote }}
   mosquitto-auth-enable: {{ .Values.mosquitto.auth.enable | quote }}
   mosquitto-username: {{ .Values.mosquitto.auth.users.device.username | quote }}
   mosquitto-password: {{ .Values.mosquitto.auth.users.device.password | quote }}
@@ -181,6 +181,7 @@ spec:
         imagePullPolicy: IfNotPresent
         command:
         - redis-cli
+        - -e
         - -h
         - {{ printf "%s.%s.svc.cluster.local" .Values.redis.serviceName .Values.namespace | quote }}
         - --user
