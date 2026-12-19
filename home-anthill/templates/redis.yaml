@@ -1,4 +1,5 @@
 {{- $workloadCommands := "+@all -@admin -flushall -flushdb -swapdb -migrate" -}}
+{{- $debugCommands := "-@all +@read +@connection -@write -@admin -@dangerous +scan +info" -}}
 ---
 apiVersion: v1
 kind: Secret
@@ -26,7 +27,7 @@ stringData:
     {{- range $name := list "alarm-receiver" "alarm-api" "alarm-notifier" }}
     user {{ $name }} on #{{ index $.Values.redis.users $name | sha256sum }} ~* {{ $workloadCommands }}
     {{- end }}
-    user redis-debug on #{{ index .Values.redis.users "redis-debug" | sha256sum }} ~* -@all +@read +@connection -@write -@admin -@dangerous +scan
+    user redis-debug on #{{ index .Values.redis.users "redis-debug" | sha256sum }} ~* {{ $debugCommands }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -45,7 +46,7 @@ spec:
       labels:
         app: redis
       annotations:
-        checksum/redis-acl: {{ printf "%s/%s" (toJson .Values.redis.users) $workloadCommands | sha256sum | quote }}
+        checksum/redis-acl: {{ printf "%s/%s/%s" (toJson .Values.redis.users) $workloadCommands $debugCommands | sha256sum | quote }}
     spec:
       {{- if .Values.serviceAccounts.enabled }}
       serviceAccountName: redis
