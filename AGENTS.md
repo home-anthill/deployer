@@ -115,7 +115,6 @@ The chart deploys dozens of resources to a Kubernetes cluster, organized into th
 | `alarmNotifier` | Also: `firebaseServiceAccount` (full Firebase service account JSON, rendered into a Secret) |
 | `serviceAccounts.enabled` | Creates `ServiceAccount` resources and binds them to pods when `true` (default: `true`) |
 | `network.enabled` | Deploys all `NetworkPolicy` resources (default: `true`; set `false` for dev/test clusters) |
-| `network.nodesCIDR` | CIDR for kubelet health-probe traffic (default: `10.0.0.0/24`; set to the target cluster's actual node subnet) |
 | `network.nginxGatewayNamespace` | Namespace of the NGINX Gateway Fabric controller (used in cross-namespace NetworkPolicy) |
 | `network.rabbitmqOperatorNamespace` | Namespace of the RabbitMQ Operator (used in cross-namespace NetworkPolicy) |
 | `alpine` / `nginx` / `k8sConfigReloader` | Shared utility images with resource limits |
@@ -154,6 +153,8 @@ All service images are pulled from Docker Hub (`ks89/<service>:<tag>`).
 **Admission NGINX proxy** — `admission.yaml` defines two Deployments: the admission service and an NGINX proxy deployment. The Gateway routes `/admission` to `admission-nginx-svc`, which forwards to `admission-svc` inside the namespace.
 
 **Deployment smoke tests** — `templates/tests/smoke-test.yaml` defines Helm test hooks. Run `helm test home-anthill -n default` after install/upgrade to validate GUI, API server, alarm-api service, Redis auth, Mosquitto auth, and RabbitMQ management auth. The test uses a temporary Secret with `secretKeyRef` env vars; credentials are not embedded in the Job command arguments. The hook also creates temporary NetworkPolicies for the smoke-test pod and removes them on success.
+
+**Kubelet probes** - The chart relies on Cilium's default allowance for traffic from the pod's own node. Keep subnet-wide probe exceptions out of the ingress rules.
 
 **MongoDB FQDN egress** — `cilium-egress.yaml` allows external MongoDB Atlas access by FQDN, not by raw port-only egress. The policy includes DNS visibility for `kube-dns` and Atlas hostname patterns so SRV records and shard targets can resolve correctly.
 

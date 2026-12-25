@@ -15,7 +15,6 @@ This document describes the Kubernetes NetworkPolicy resources deployed by the `
 | Value | Default | Purpose |
 |-------|---------|---------|
 | `network.enabled` | `true` | Enables/disables all NetworkPolicy resources |
-| `network.nodesCIDR` | `10.0.0.0/24` | CIDR for kubelet health-probe traffic. Set to the target cluster's actual node subnet. |
 | `network.nginxGatewayNamespace` | `nginx-gateway` | Namespace where the NGF controller runs (used for reference; data-plane pods run in `home-anthill`) |
 | `network.rabbitmqOperatorNamespace` | `rabbitmq-system` | Namespace where the RabbitMQ Kubernetes Operator runs |
 | `domains.http.ssl.enable` | `false` | Enables HTTP SSL conditional rules (cert-manager solver) |
@@ -33,19 +32,19 @@ The chart deploys 17 policies with SSL disabled, or 18 when SSL is enabled.
 | 1 | `default-deny-all` | all pods | deny all | deny all |
 | 2 | `allow-dns-egress` | all pods | — | any:53 UDP/TCP |
 | 3 | `allow-ngf-dataplane` | `app.kubernetes.io/managed-by: ngf-nginx` | 0.0.0.0/0 on 80,443,1883,8883; (SSL) cert-manager ns on 80 | NGF controller:8443, gui:80, admission-nginx:80, mosquitto:1883/8883, (SSL: solver:8089) |
-| 4 | `allow-gui` | `app: gui` | NGF + kubelet on 80 | api-server:80 |
-| 5 | `allow-api-server` | `app: api-server` | gui + kubelet on 80 | api-devices:50051, register:80, alarm-api:80, ext:27017, ext:443 |
-| 6 | `allow-admission-nginx` | `app: admission-nginx` | NGF + kubelet on 80 | admission:80 |
-| 7 | `allow-admission` | `app: admission` | admission-nginx + kubelet on 80 | api-devices:50051, register:80, ext:27017 |
-| 8 | `allow-api-devices` | `app: api-devices` | api-server + admission + kubelet on 50051 | mosquitto:1883, ext:27017 |
-| 9 | `allow-register` | `app: register` | admission + api-server + kubelet on 80 | ext:27017 |
-| 10 | `allow-alarm-api` | `app: alarm-api` | api-server + kubelet on 80 | redis:6379 |
-| 11 | `allow-alarm-receiver` | `app: alarm-receiver` | kubelet on 80 | mosquitto:1883, redis:6379 |
-| 12 | `allow-alarm-notifier` | `app: alarm-notifier` | kubelet on 80 | redis:6379, ext:443 |
+| 4 | `allow-gui` | `app: gui` | NGF on 80 | api-server:80 |
+| 5 | `allow-api-server` | `app: api-server` | gui on 80 | api-devices:50051, register:80, alarm-api:80, ext:27017, ext:443 |
+| 6 | `allow-admission-nginx` | `app: admission-nginx` | NGF on 80 | admission:80 |
+| 7 | `allow-admission` | `app: admission` | admission-nginx on 80 | api-devices:50051, register:80, ext:27017 |
+| 8 | `allow-api-devices` | `app: api-devices` | api-server + admission on 50051 | mosquitto:1883, ext:27017 |
+| 9 | `allow-register` | `app: register` | admission + api-server on 80 | ext:27017 |
+| 10 | `allow-alarm-api` | `app: alarm-api` | api-server on 80 | redis:6379 |
+| 11 | `allow-alarm-receiver` | `app: alarm-receiver` | none | mosquitto:1883, redis:6379 |
+| 12 | `allow-alarm-notifier` | `app: alarm-notifier` | none | redis:6379, ext:443 |
 | 13 | `allow-producer` | `app: producer` | none | mosquitto:1883, rabbitmq:5672 |
 | 14 | `allow-consumer` | `app: consumer` | none | rabbitmq:5672, redis:6379, ext:27017 |
-| 15 | `allow-mosquitto` | `app: mosquitto` | NGF + api-devices + producer + alarm-receiver on 1883/8883; kubelet on 1883 | none |
-| 16 | `allow-redis` | `app: redis` | alarm-api + alarm-receiver + alarm-notifier + consumer + kubelet on 6379 | none |
+| 15 | `allow-mosquitto` | `app: mosquitto` | NGF + api-devices + producer + alarm-receiver on 1883/8883 | none |
+| 16 | `allow-redis` | `app: redis` | alarm-api + alarm-receiver + alarm-notifier + consumer on 6379 | none |
 | 17 | `allow-rabbitmq` | `app.kubernetes.io/name: rabbitmq` | producer + consumer on 5672, operator on 5672/15672 | none |
 | 18 | `allow-cert-manager-solver` (SSL only) | `acme.cert-manager.io/http01-solver: "true"` | NGF on 8089 | none |
 
@@ -147,14 +146,14 @@ Both webapp and mqtt data-plane pods share the same label (`app.kubernetes.io/ma
 
 The React frontend served by nginx.
 
-- **Ingress**: From NGF data-plane pods and kubelet (health probes) on port 80.
+- **Ingress**: From NGF data-plane pods on port 80.
 - **Egress**: Only to `api-server:80` — nginx proxies `/api` requests to the API server. All external API calls are made by the browser, not the pod.
 
 #### 5. `allow-api-server`
 
 Central REST API handling OAuth2, homes, rooms, devices, and profiles.
 
-- **Ingress**: From `gui` (nginx proxy) and kubelet on port 80.
+- **Ingress**: From `gui` (nginx proxy) on port 80.
 - **Egress**: To `api-devices:50051` (gRPC), `register:80` (HTTP), `alarm-api:80` (HTTP), MongoDB Atlas (port 27017), and GitHub OAuth2 (port 443).
 - **External egress**: Uses a bare `ports` rule (no `to` selector) for MongoDB and GitHub, allowing any destination on those ports. This is necessary because MongoDB Atlas and GitHub IP ranges change over time.
 
@@ -162,14 +161,14 @@ Central REST API handling OAuth2, homes, rooms, devices, and profiles.
 
 NGINX sidecar that translates HTTP requests from the Gateway into gRPC calls for the admission service.
 
-- **Ingress**: From NGF data-plane pods and kubelet on port 80.
+- **Ingress**: From NGF data-plane pods on port 80.
 - **Egress**: Only to `admission:80`.
 
 #### 7. `allow-admission`
 
 gRPC admission service for device/sensor registration.
 
-- **Ingress**: From `admission-nginx` and kubelet on port 80.
+- **Ingress**: From `admission-nginx` on port 80.
 - **Egress**: To `api-devices:50051` (gRPC), `register:80` (HTTP), and MongoDB Atlas (port 27017).
 
 ### Internal Cluster API Tier
@@ -178,35 +177,35 @@ gRPC admission service for device/sensor registration.
 
 gRPC service for IoT device management and MQTT command publishing.
 
-- **Ingress**: From `api-server`, `admission`, and kubelet on port 50051 (gRPC).
+- **Ingress**: From `api-server` and `admission` on port 50051 (gRPC).
 - **Egress**: To `mosquitto:1883` (MQTT publish, always via internal service) and MongoDB Atlas (port 27017).
 
 #### 9. `allow-register`
 
 Rust/Rocket service for sensor registration and data retrieval.
 
-- **Ingress**: From `admission`, `api-server`, and kubelet on port 80.
+- **Ingress**: From `admission` and `api-server` on port 80.
 - **Egress**: To MongoDB Atlas (port 27017).
 
 #### 10. `allow-alarm-api`
 
 Rust/Rocket service tracking device online status and managing FCM tokens.
 
-- **Ingress**: From `api-server` and kubelet on port 80.
+- **Ingress**: From `api-server` on port 80.
 - **Egress**: Only to `redis:6379`.
 
 #### 11. `allow-alarm-receiver`
 
 MQTT subscriber that bridges device presence messages into Redis.
 
-- **Ingress**: Kubelet only on port 80 (no service callers — inbound data comes via MQTT).
+- **Ingress**: None. The receiver subscribes to MQTT.
 - **Egress**: To `mosquitto:1883` (MQTT subscribe, always via internal service) and `redis:6379`.
 
 #### 12. `allow-alarm-notifier`
 
 Polls Redis for offline devices and sends FCM push notifications.
 
-- **Ingress**: Kubelet only on port 80 (no service callers).
+- **Ingress**: None.
 - **Egress**: To `redis:6379` and Google FCM (port 443). The FCM egress uses a bare `ports` rule because Google's IP ranges are dynamic.
 
 ### Messaging Tier
@@ -356,7 +355,9 @@ Let's Encrypt                  home-anthill namespace
 
 ## Kubelet Health Probes
 
-Most services expose HTTP health endpoints that kubelet checks for readiness and liveness. The `nodesCIDR` value controls which IP range is allowed for these probes and should match the target cluster's node subnet.
+The kubelet probes each pod from the node running it. [Kubernetes NetworkPolicy](https://kubernetes.io/docs/concepts/services-networking/network-policies/) allows traffic from that node. The chart relies on [Cilium's default local host behavior](https://docs.cilium.io/en/stable/security/policy/layer3/) for HTTP, gRPC and TCP probes. Fresh installations require no node IP or subnet configuration.
+
+If you set Cilium's `--allow-localhost=policy`, check that your host policies permit these probes.
 
 | Service | Probe Port | Probe Path | Protocol |
 |---------|-----------|------------|----------|
