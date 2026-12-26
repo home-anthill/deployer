@@ -46,7 +46,7 @@ These components must be pre-installed on the K8s cluster before deploying this 
 
 **NGF install note**: `SnippetsFilter` is alpha — must be explicitly enabled:
 ```bash
-helm install ngf ... --set nginxGateway.snippetsFilters.enable=true
+helm install ngf ... --set nginxGateway.snippets.enable=true
 ```
 
 ## Architecture
@@ -143,6 +143,8 @@ All service images are pulled from Docker Hub (`ks89/<service>:<tag>`).
 **API token update path** — `api-server.yaml` renders `HTTP_ALARM_APITOKEN_API=/api-token/`. When `api-server` regenerates a profile token, it calls `alarm-api` with the profile's device/feature UUIDs so Redis online-state `apiToken` fields and the `fcm_by_api_token` lookup move to the regenerated token even if Redis contains a stale older token.
 
 **Security headers split by layer** — `gateway-webapp.yaml` sets Gateway-level browser hardening headers; `gui.yaml` and `admission.yaml` set `Referrer-Policy` and `Content-Security-Policy` in their NGINX ConfigMaps. CSP is kept at NGINX because the Gateway response-header filter is too coarse for this use case.
+
+**OAuth rate limits** - The web gateway applies separate limits per client IP and normalized endpoint path. Login allows 10 requests/minute, callbacks and app code exchange allow 20, and refresh allows 60. Query parameters do not affect the counters. The existing HTTPS limit of 100 requests/second per IP also applies. Excess requests return HTTP 429.
 
 **Gateway route scoping** — `gateway-webapp.yaml` and `gateway-mqtt.yaml` set `allowedRoutes.namespaces.from: Same` on all listeners. That keeps route attachment inside the `home-anthill` namespace because this chart does not use cross-namespace routing.
 

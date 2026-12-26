@@ -19,6 +19,7 @@
 
 ### Security
 
+- Rate-limit web and Android OAuth requests per client IP and endpoint at the NGINX Gateway. Excess requests return HTTP 429.
 - Removed the subnet-wide kubelet probe exceptions from 11 NetworkPolicies. Probes rely on the default allowance for traffic from each pod's own node.
 - Rendered the consumer `REDIS_REPLAY_URI` and alarm-receiver `REPLAY_REDIS_URI` signed replay-cache settings against Redis database `/2`.
 

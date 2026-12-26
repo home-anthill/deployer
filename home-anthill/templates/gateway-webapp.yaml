@@ -194,6 +194,11 @@ spec:
           value: "nosniff"
         - name: Permissions-Policy
           value: "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()"
+    - type: ExtensionRef
+      extensionRef:
+        group: gateway.nginx.org
+        kind: SnippetsFilter
+        name: webapp-rate-limit
 {{- end }}
 ---
 # NGF ClientSettingsPolicy: enforce a 100 MiB max request body on the webapp Gateway.
@@ -212,13 +217,13 @@ spec:
   body:
     maxSize: "100m"
 ---
-# NGF SnippetsFilter: rate limit to 100 req/s per IP with a burst of 20.
-# Replaces: nginx.ingress.kubernetes.io/limit-rps annotation.
+# Apply OAuth limits per client IP and endpoint. Empty map results skip the
+# corresponding zone. $uri excludes query parameters such as OAuth state.
 #
 # IMPORTANT – SnippetsFilter is an alpha feature in NGINX Gateway Fabric.
 # Enable it when installing NGF:
 #   helm install nginx-gateway-fabric nginx-stable/nginx-gateway-fabric \
-#     --set nginxGateway.snippetsFilters.enable=true
+#     --set nginxGateway.snippets.enable=true
 #
 # The "http" context snippet is deduplicated by NGF (included once per nginx config
 # even though this filter is referenced by multiple HTTPRoute rules above).
@@ -230,9 +235,35 @@ metadata:
 spec:
   snippets:
   - context: http
-    value: "limit_req_zone $binary_remote_addr zone=webapp_per_ip:10m rate=100r/s;"
+    value: |-
+      {{- if .Values.domains.http.ssl.enable }}
+      limit_req_zone $binary_remote_addr zone=webapp_per_ip:10m rate=100r/s;
+      {{- end }}
+      map $uri $oauth_login {
+          /api/oauth/login       $binary_remote_addr:$uri;
+          /api/oauth/app/login   $binary_remote_addr:$uri;
+      }
+      map $uri $oauth_callback {
+          /api/oauth/callback          $binary_remote_addr:$uri;
+          /api/oauth/app/callback      $binary_remote_addr:$uri;
+          /api/oauth/app/exchange-code $binary_remote_addr:$uri;
+      }
+      map $uri $oauth_refresh {
+          /api/oauth/refresh     $binary_remote_addr:$uri;
+          /api/oauth/app/refresh $binary_remote_addr:$uri;
+      }
+      limit_req_zone $oauth_login zone=oauth_login:1m rate=10r/m;
+      limit_req_zone $oauth_callback zone=oauth_callback:1m rate=20r/m;
+      limit_req_zone $oauth_refresh zone=oauth_refresh:1m rate=60r/m;
   - context: http.server.location
-    value: "limit_req zone=webapp_per_ip burst=20 nodelay;"
+    value: |-
+      limit_req_status 429;
+      {{- if .Values.domains.http.ssl.enable }}
+      limit_req zone=webapp_per_ip burst=20 nodelay;
+      {{- end }}
+      limit_req zone=oauth_login burst=4 nodelay;
+      limit_req zone=oauth_callback burst=9 nodelay;
+      limit_req zone=oauth_refresh burst=14 nodelay;
 {{- if .Values.domains.http.ssl.enable }}
 ---
 # Explicit Certificate for webapp TLS.
